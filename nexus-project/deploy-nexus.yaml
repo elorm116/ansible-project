@@ -1,0 +1,183 @@
+---
+# Nexus Repository Manager Installation Playbook
+# Ansible playbook equivalent of the bash installation script
+
+- name: Install and Configure Nexus Repository Manager
+  hosts: nexus_servers
+  become: yes
+  
+  vars_files:
+    - nexus-project-vars.yaml
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install required packages
+      apt:
+        name:
+          - openjdk-11-jre-headless
+          - net-tools
+          - wget
+          - tar
+        state: present
+
+    - name: Create nexus system group
+      group:
+        name: "{{ nexus_group }}"
+        system: yes
+        state: present
+
+    - name: Create nexus system user
+      user:
+        name: "{{ nexus_user }}"
+        group: "{{ nexus_group }}"
+        system: yes
+        create_home: no
+        shell: /bin/false
+        state: present
+
+    - name: Check if Nexus is already installed
+      stat:
+        path: "{{ nexus_install_dir }}"
+      register: nexus_installed
+
+    - name: Download Nexus archive
+      get_url:
+        url: "{{ nexus_download_url }}"
+        dest: /opt/nexus-{{ nexus_version }}-linux-x86_64.tar.gz
+        mode: '0644'
+      when: not nexus_installed.stat.exists
+
+    - name: Extract Nexus archive
+      unarchive:
+        src: /opt/nexus-{{ nexus_version }}-linux-x86_64.tar.gz
+        dest: /opt
+        remote_src: yes
+      when: not nexus_installed.stat.exists
+
+    - name: Find extracted Nexus directory
+      find:
+        paths: /opt
+        patterns: 'nexus-3*'
+        file_type: directory
+      register: nexus_dir
+      when: not nexus_installed.stat.exists
+
+    - name: Rename Nexus directory
+      command: mv "{{ nexus_dir.files[0].path }}" "{{ nexus_install_dir }}"
+      when: 
+        - not nexus_installed.stat.exists
+        - nexus_dir.files is defined
+        - nexus_dir.files | length > 0
+       
+    - name: Remove Nexus archive
+      file:
+        path: /opt/nexus-{{ nexus_version }}-linux-x86_64.tar.gz
+        state: absent
+
+    - name: Ensure sonatype-work directory exists
+      file:
+        path: "{{ nexus_data_dir }}"
+        state: directory
+        owner: "{{ nexus_user }}"
+        group: "{{ nexus_group }}"
+        mode: '0755'
+
+    - name: Set ownership of Nexus installation directory
+      file:
+        path: "{{ nexus_install_dir }}"
+        owner: "{{ nexus_user }}"
+        group: "{{ nexus_group }}"
+        recurse: yes
+
+    - name: Set ownership of Nexus data directory
+      file:
+        path: "{{ nexus_data_dir }}"
+        owner: "{{ nexus_user }}"
+        group: "{{ nexus_group }}"
+        recurse: yes
+
+    # - name: Configure Nexus to run as nexus user
+    #   lineinfile:
+    #     path: "{{ nexus_install_dir }}/bin/nexus.rc"
+    #     regexp: '^#?run_as_user=.*'
+    #     line: 'run_as_user="{{ nexus_user }}"'
+    #     state: present
+
+    - name: Create Nexus systemd service file
+      copy:
+        dest: /etc/systemd/system/nexus.service
+        content: |
+          [Unit]
+          Description=Nexus Repository Manager
+          After=network.target
+
+          [Service]
+          Type=forking
+          LimitNOFILE=65536
+          User={{ nexus_user }}
+          Group={{ nexus_group }}
+          ExecStart={{ nexus_install_dir }}/bin/nexus start
+          ExecStop={{ nexus_install_dir }}/bin/nexus stop
+          Restart=on-abort
+          TimeoutSec=600
+
+          [Install]
+          WantedBy=multi-user.target
+        mode: '0644'
+      notify:
+        - Reload systemd daemon
+        - Restart nexus
+
+    - name: Enable Nexus service
+      systemd:
+        name: nexus
+        enabled: yes
+        daemon_reload: yes
+
+    - name: Start Nexus service
+      systemd:
+        name: nexus
+        state: started
+
+    - name: Wait for Nexus to start
+      wait_for:
+        port: "{{ nexus_port }}"
+        delay: 20
+        timeout: 300
+
+    - name: Verify Nexus service is running
+      systemd:
+        name: nexus
+        state: started
+      register: nexus_service_status
+
+    - name: Display Nexus service status
+      debug:
+        msg: "Nexus service is {{ nexus_service_status.status.ActiveState }}"
+
+    - name: Get server IP address
+      set_fact:
+        server_ip: "{{ ansible_facts['default_ipv4']['address'] }}"
+
+    - name: Display access information
+      debug:
+        msg:
+          - "Nexus installation completed successfully!"
+          - "Access URL: http://{{ server_ip }}:{{ nexus_port }}"
+          - "Default username: admin"
+          - "Initial password location: {{ nexus_data_dir }}/nexus3/admin.password"
+          - "To get password: sudo cat {{ nexus_data_dir }}/nexus3/admin.password"
+
+  handlers:
+    - name: Reload systemd daemon
+      systemd:
+        daemon_reload: yes
+
+    - name: Restart nexus
+      systemd:
+        name: nexus
+        state: restarted

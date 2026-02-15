@@ -1,0 +1,8 @@
+---
+# Default variables for docker_deploy role
+
+docker_compose_version: "v2.24.5"
+docker_compose_src: "docker-compose.yaml"
+docker_compose_dest: "/home/ec2-user/app/docker-compose.yaml"
+
+container_names: []

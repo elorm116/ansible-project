@@ -1,0 +1,18 @@
+---
+plugin: aws_ec2
+regions:
+  - us-east-1
+# Only fetch instances that are currently running
+filters:
+  instance-state-name: [running]
+# Group instances by the "Name" tag or "env_prefix" tag you set in Terraform
+keyed_groups:
+  - key: tags.Name
+    separator: "_"
+  - key: tags.env
+    separator: "_"
+# Use the public IP to connect (or private_ip_address if using a VPN/Bastion)
+hostnames:
+  - public-ip-address
+compose:
+  ansible_python_interpreter: auto_silent

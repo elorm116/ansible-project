@@ -1,0 +1,35 @@
+# Ansible retry files
+*.retry
+
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Environment files
+.env
+*.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+*~
+
+# Downloaded archives
+*.tar.gz
+*.zip

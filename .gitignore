@@ -1,0 +1,51 @@
+# Ansible Vault password files
+.vault_pass
+*.vault_pass
+vault_pass.txt
+
+
+
+# Ansible retry files
+*.retry
+
+
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Environment files
+.env
+*.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+*~
+
+# Archives
+*.tar.gz
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+ec2-server-vars.yaml

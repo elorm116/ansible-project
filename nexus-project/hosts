@@ -1,0 +1,7 @@
+[nexus_servers]
+172.235.15.216
+
+[nexus_servers:vars]
+ansible_ssh_private_key_file=~/.ssh/id_ed25519 
+ansible_user=root
+ansible_python_interpreter=/usr/bin/python3.12

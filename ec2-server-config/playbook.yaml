@@ -1,0 +1,11 @@
+---
+- name: Deploy Docker Container on EC2 Server
+  hosts: aws_ec2
+  become: yes
+  gather_facts: yes
+
+  vars_files:
+    - ec2-server-vars.yaml
+
+  roles:
+    - docker_deploy

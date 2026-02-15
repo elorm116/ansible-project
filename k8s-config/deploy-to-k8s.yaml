@@ -1,0 +1,22 @@
+---
+- name: Deploy app in new namespace
+  hosts: localhost
+  gather_facts: no
+  tasks:
+    - name: Create a k8s namespace
+      kubernetes.core.k8s:
+        kubeconfig: ~/.kube/config-eks-myapp  # Path to exec-plugin kubeconfig
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: my-app
+            labels:
+              environment: dev
+    - name: Deploy nginx in the new namespace
+      kubernetes.core.k8s:
+        kubeconfig: ~/.kube/config-eks-myapp  # Path to exec-plugin kubeconfig
+        src: nginx-deployment.yaml
+        state: present
+        namespace: my-app

@@ -1,0 +1,4 @@
+app_user: nodejs
+app_dir: /opt/my-node-app
+app_name: my-node-app
+pm2_service_name: pm2-{{ app_user }}
